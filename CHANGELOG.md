@@ -4,7 +4,7 @@
 
 First public version. Heavy work in progress, can contain bugs.
 
-Warning: only NeoForge 26.3 and 1.21.1 were tested. Other versions and mod loaders are untested and will probably not work if MCreator does not support them natively. Elements from other plugins that are made for one specific version or mod loader (procedures, Blockly blocks, templates) can fail the other targets.
+Warning: tested with two targets only. The plugin works with any generator that is installed in your MCreator, but it was only tested with NeoForge 26.3 and NeoForge 1.21.1, on one machine. Every other Minecraft version or mod loader is untested and may fail to generate, fail to build, or produce jars that crash in game. This is most likely for generators that come from third-party plugins (for example a Fabric generator). The same applies to mod elements, procedures, Blockly blocks and templates added by other plugins: they may exist only for the generator they were made for, so they can fail the build of the other targets or be skipped.
 
 - Choose additional targets from the installed generators.
 - Shadow workspace per target, generated with that target's own generator.

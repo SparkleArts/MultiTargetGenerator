@@ -9,7 +9,7 @@
   "info": {
     "name": "Multi-Target Generator",
     "version": "0.1.0-wip",
-    "description": "WIP, may contain bugs, only NeoForge 26.3 and 1.21.1 tested: builds one MCreator mod for several Minecraft versions and mod loaders",
+    "description": "Work in progress, may contain bugs. Only tested with NeoForge 26.3 and 1.21.1. Builds one MCreator mod for several installed generators",
     "author": "SparkleArts"
   }
 }
