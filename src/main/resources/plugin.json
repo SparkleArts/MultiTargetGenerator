@@ -1,0 +1,15 @@
+{
+  "id": "multi_target_generator",
+  "supportedversions": [
+    202600399999,
+    2026003
+  ],
+  "weight": 0,
+  "javaplugin": "org.sparklearts.multitarget.MultiTargetPlugin",
+  "info": {
+    "name": "Multi-Target Generator",
+    "version": "0.1.0-wip",
+    "description": "WIP, may contain bugs, only NeoForge 26.3 and 1.21.1 tested: builds one MCreator mod for several Minecraft versions and mod loaders",
+    "author": "SparkleArts"
+  }
+}

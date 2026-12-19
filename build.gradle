@@ -1,0 +1,118 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id "java"
+    id "idea"
+}
+
+repositories {
+    mavenCentral()
+    maven { url = "https://repo.gradle.org/gradle/libs-releases" } // for gradle-tooling-api
+    flatDir { dirs mcreator_path + '/lib' }
+}
+
+group = 'org.sparklearts.multitarget'
+version = new JsonSlurper().parse(file('src/main/resources/plugin.json'))['info']['version']
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+configurations {
+    implementation.extendsFrom export
+}
+
+dependencies {
+    implementation project(':MCreator')
+
+    // Use "export" configuration for dependencies that should be included in the plugin (if MCreator does not provide them)
+    // export group: 'org.example', name: 'example-library', version: '1.2.3'
+}
+
+// MCreator's build script configures idea.project, which only exists on the root project. As MCreator is included
+// here as a subproject, share this root project's IDEA project model with it so its configuration does not fail
+project(':MCreator').plugins.withType(IdeaPlugin).configureEach { ideaPlugin ->
+    ideaPlugin.model.project = rootProject.idea.project
+}
+
+// Re-export MCreator's implementation dependencies to this project once the MCreator project is evaluated
+rootProject.project(':MCreator').afterEvaluate { mcreator ->
+    mcreator.configurations.named("implementation").get().dependencies.each { dep ->
+        dependencies.add("implementation", dep)
+    }
+}
+
+tasks.jar {
+    archiveFileName.set("multi-target-generator.zip")
+
+    from {
+        configurations.export.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+}
+
+tasks.register('runMCreatorWithPlugin', JavaExec) {
+    dependsOn jar
+
+    environment("MCREATOR_PLUGINS_FOLDER", file("./build/libs"))
+
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED'
+
+    classpath = project(':MCreator').sourceSets.main.runtimeClasspath
+
+    mainClass = 'net.mcreator.Launcher'
+
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+        vendor = JvmVendorSpec.JETBRAINS
+    }
+
+    workingDir = mcreator_path
+}
+
+subprojects { subproject ->
+    subproject.plugins.withType(JavaPlugin).tap {
+        configureEach {
+            test {
+                dependsOn rootProject.jar
+
+                environment("MCREATOR_PLUGINS_FOLDER", new File(rootProject.projectDir, "/build/libs"))
+
+                workingDir = mcreator_path
+            }
+        }
+    }
+}
+
+// MCreator's own sources need org.cef, which only exists in the JetBrains Runtime (JBR) with JCEF
+rootProject.project(':MCreator').afterEvaluate { mcreator ->
+    mcreator.java.toolchain.vendor = JvmVendorSpec.JETBRAINS
+}
+
+// Phase 1b runtime tests reuse MCreator's own test setup (IntegrationTestSetup, TestWorkspaceDataProvider)
+dependencies {
+    testImplementation platform("org.junit:junit-bom:6.1.3")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+rootProject.project(':MCreator').afterEvaluate { mcreator ->
+    dependencies.add("testImplementation", mcreator.sourceSets.test.output)
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    dependsOn ':MCreator:testClasses'
+    workingDir = mcreator_path
+    environment("MCREATOR_TESTS_FAIL_ON_WARN", "false")
+    jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED', '--enable-native-access', 'ALL-UNNAMED,jcef'
+    maxHeapSize = "4096m"
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+        vendor = JvmVendorSpec.JETBRAINS
+    }
+    testLogging {
+        events "passed", "skipped", "failed"
+        showStandardStreams = true
+        showCauses = true
+        showStackTraces = true
+        exceptionFormat = 'full'
+    }
+}
